@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>仕入価格計算</title>
+
+<!-- iPhone アプリモード -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="仕入価格計算">
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+
+<style>
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  background:#0b1220;
+  color:white;
+  margin:0;
+  padding:20px;
+}
+
+h2{
+  margin-top:0;
+  margin-bottom:20px;
+}
+
+.card{
+  background:#1e293b;
+  border-radius:12px;
+  padding:20px;
+  margin-bottom:20px;
+}
+
+label{
+  display:block;
+  margin-bottom:6px;
+  font-size:14px;
+  color:#cbd5e1;
+}
+
+input{
+  width:100%;
+  padding:12px;
+  border-radius:8px;
+  border:none;
+  margin-top:8px;
+  margin-bottom:16px;
+  font-size:16px;
+  box-sizing:border-box;
+}
+
+.result{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:10px 0;
+  border-bottom:1px solid #334155;
+  gap:12px;
+}
+
+.result span:last-child{
+  text-align:right;
+}
+
+.big{
+  font-size:22px;
+  font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<h2>仕入価格計算（Webアプリ）</h2>
+
+<div class="card">
+  <label for="exitPrice">出口目安価格（円）</label>
+  <input id="exitPrice" type="text" inputmode="numeric" value="0">
+
+  <label for="reformCost">リフォーム費用（円）</label>
+  <input id="reformCost" type="text" inputmode="numeric" value="5,000,000">
+
+  <label for="profitRate">想定利益率（%）</label>
+  <input id="profitRate" type="number" inputmode="decimal" step="0.1" value="10">
+</div>
+
+<div class="card">
+  <div class="result"><span>想定利益</span><span id="profit"></span></div>
+  <div class="result"><span>売却仲介手数料</span><span id="sellBroker"></span></div>
+  <div class="result"><span>リフォーム費用</span><span id="reform"></span></div>
+  <div class="result"><span>取得費用</span><span id="acq"></span></div>
+  <div class="result"><span>概算費用</span><span id="rough"></span></div>
+  <div class="result"><span>仕入仲介</span><span id="buyBroker"></span></div>
+  <div class="result big"><span>仕入目安価格</span><span id="buyPrice"></span></div>
+</div>
+
+<script>
+const BROKER = 0.033;
+const FIXED = 66000;
+const ACQ = 800000;
+
+const exitInput = document.getElementById("exitPrice");
+const reformInput = document.getElementById("reformCost");
+const profitRateInput = document.getElementById("profitRate");
+
+function parseNumber(value){
+  return Number(String(value).replace(/,/g, "").replace(/[^\d.]/g, "")) || 0;
+}
+
+function formatNumber(value){
+  return Number(value || 0).toLocaleString("ja-JP");
+}
+
+function yen(n){
+  return "¥" + Math.round(n).toLocaleString("ja-JP");
+}
+
+function formatInput(el){
+  const num = parseNumber(el.value);
+  el.value = formatNumber(num);
+}
+
+function calc(){
+  const exit = parseNumber(exitInput.value);
+  const reform = parseNumber(reformInput.value);
+  const profitRate = (Number(profitRateInput.value) || 0) / 100;
+
+  const profit = exit * profitRate;
+  const sellBroker = exit * BROKER + FIXED;
+
+  const rough = profit + sellBroker + reform + ACQ;
+
+  const buyBase = Math.max(0, exit - rough);
+  const buyBroker = buyBase * BROKER + FIXED;
+
+  const total = rough + buyBroker;
+  const buyPrice = exit - total;
+
+  document.getElementById("profit").textContent = yen(profit);
+  document.getElementById("sellBroker").textContent = yen(sellBroker);
+  document.getElementById("reform").textContent = yen(reform);
+  document.getElementById("acq").textContent = yen(ACQ);
+  document.getElementById("rough").textContent = yen(rough);
+  document.getElementById("buyBroker").textContent = yen(buyBroker);
+  document.getElementById("buyPrice").textContent = yen(buyPrice);
+}
+
+[exitInput, reformInput].forEach(input => {
+  input.addEventListener("input", () => {
+    formatInput(input);
+    calc();
+  });
+
+  input.addEventListener("blur", () => {
+    formatInput(input);
+    calc();
+  });
+});
+
+profitRateInput.addEventListener("input", calc);
+
+formatInput(exitInput);
+formatInput(reformInput);
+calc();
+</script>
+
+</body>
+</html>
