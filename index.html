@@ -85,7 +85,7 @@ input{
   <input id="reformCost" type="text" inputmode="numeric" value="5,000,000">
 
   <label for="profitRate">想定利益率（%）</label>
-  <input id="profitRate" type="number" inputmode="decimal" step="0.1" value="10">
+  <input id="profitRate" type="number" inputmode="decimal" step="0.1" min="0" value="10">
 </div>
 
 <div class="card">
@@ -119,19 +119,13 @@ function yen(n){
   return "¥" + Math.round(n).toLocaleString("ja-JP");
 }
 
-function formatInput(el){
-  const num = parseNumber(el.value);
-  el.value = formatNumber(num);
-}
-
 function calc(){
   const exit = parseNumber(exitInput.value);
   const reform = parseNumber(reformInput.value);
-  const profitRate = (Number(profitRateInput.value) || 0) / 100;
+  const profitRate = Math.max(0, Number(profitRateInput.value) || 0) / 100;
 
   const profit = exit * profitRate;
   const sellBroker = exit * BROKER + FIXED;
-
   const rough = profit + sellBroker + reform + ACQ;
 
   const buyBase = Math.max(0, exit - rough);
@@ -149,22 +143,35 @@ function calc(){
   document.getElementById("buyPrice").textContent = yen(buyPrice);
 }
 
-[exitInput, reformInput].forEach(input => {
-  input.addEventListener("input", () => {
-    formatInput(input);
-    calc();
-  });
+function handleNumericInput(e){
+  e.target.value = e.target.value.replace(/[^\d]/g, "");
+  calc();
+}
 
-  input.addEventListener("blur", () => {
-    formatInput(input);
-    calc();
-  });
-});
+function handleBlurFormat(e){
+  const num = parseNumber(e.target.value);
+  e.target.value = formatNumber(num);
+  calc();
+}
+
+function handleFocusUnformat(e){
+  const num = parseNumber(e.target.value);
+  e.target.value = num ? String(num) : "";
+}
+
+exitInput.addEventListener("input", handleNumericInput);
+reformInput.addEventListener("input", handleNumericInput);
+
+exitInput.addEventListener("focus", handleFocusUnformat);
+reformInput.addEventListener("focus", handleFocusUnformat);
+
+exitInput.addEventListener("blur", handleBlurFormat);
+reformInput.addEventListener("blur", handleBlurFormat);
 
 profitRateInput.addEventListener("input", calc);
 
-formatInput(exitInput);
-formatInput(reformInput);
+exitInput.value = formatNumber(parseNumber(exitInput.value));
+reformInput.value = formatNumber(parseNumber(reformInput.value));
 calc();
 </script>
 
